@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Lilita+One&family=Poppins:wght@400;500;600;700;800&display=swap');
+
+@layer base {
+  html {
+    overflow-x: hidden;
+  }
+  body {
+    overflow-x: hidden;
+    min-width: 0;
+  }
+
+  :root {
+    /* La Gran Huella - Colores oficiales */
+    --background: 38 54% 89%;           /* Beige claro cálido */
+    --foreground: 222 15% 12%;          /* Texto oscuro */
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 15% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 15% 12%;
+
+    /* Primary - Naranja Coral (el de la huella) */
+    --primary: 24 95% 53%;              /* Coral/Naranja vibrante */
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary - Azul Marino */
+    --secondary: 217 45% 22%;           /* Azul marino elegante */
+    --secondary-foreground: 0 0% 100%;
+
+    /* Accent / Destacados */
+    --accent: 34 88% 52%;               /* Naranja más claro para acentos */
+    --accent-foreground: 0 0% 100%;
+
+    --muted: 38 40% 94%;
+    --muted-foreground: 0 0% 45%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 217 20% 85%;
+    --input: 217 20% 85%;
+    --ring: 24 95% 53%;                 /* Ring con color primario */
+
+    --radius: 1.25rem;
+  }
+
+  .dark {
+    --background: 217 45% 12%;
+    --foreground: 38 54% 89%;
+
+    --card: 217 35% 16%;
+    --card-foreground: 38 54% 89%;
+
+    --primary: 24 95% 53%;
+    --primary-foreground: 255 255 255;
+
+    --secondary: 217 45% 22%;
+    --secondary-foreground: 255 255 255;
+
+    --border: 217 20% 30%;
+    --input: 217 20% 30%;
+    --ring: 24 95% 53%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Poppins', sans-serif;
+  }
+
+  h1, h2, h3, h4, h5 {
+    font-family: 'Lilita One', cursive;
+    letter-spacing: 0.5px;
+  }
+
+  /* Botones estilo La Gran Huella */
+  .btn-primary {
+    @apply bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 px-8 rounded-full transition-all duration-300 shadow-md hover:shadow-lg;
+  }
+
+  .btn-secondary {
+    @apply bg-secondary hover:bg-secondary/90 text-white font-semibold py-3 px-8 rounded-full transition-all duration-300;
+  }
+}
