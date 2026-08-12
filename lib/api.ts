@@ -4,11 +4,12 @@
  */
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  "http://localhost:8000"
+  (process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+    "http://localhost:8000") + "/api/v1"
 
 export class ApiError extends Error {
   status: number
+
   constructor(status: number, message: string) {
     super(message)
     this.status = status
@@ -25,8 +26,12 @@ export function getAdminKey(): string {
 
 export function setAdminKey(key: string) {
   if (typeof window === "undefined") return
-  if (key) localStorage.setItem(ADMIN_KEY_STORAGE, key)
-  else localStorage.removeItem(ADMIN_KEY_STORAGE)
+
+  if (key) {
+    localStorage.setItem(ADMIN_KEY_STORAGE, key)
+  } else {
+    localStorage.removeItem(ADMIN_KEY_STORAGE)
+  }
 }
 
 async function request<T>(
@@ -34,6 +39,7 @@ async function request<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const url = `${API_BASE}${path}`
+
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...((options.headers as Record<string, string>) || {}),
@@ -41,6 +47,7 @@ async function request<T>(
 
   // Attach admin key for protected mutations when present
   const adminKey = getAdminKey()
+
   if (adminKey && !headers["X-Admin-Key"]) {
     headers["X-Admin-Key"] = adminKey
   }
@@ -48,22 +55,28 @@ async function request<T>(
   const res = await fetch(url, {
     ...options,
     headers,
-    // Cache product lists briefly on the server; always revalidate for mutations
-    next: options.method && options.method !== "GET" ? undefined : { revalidate: 30 },
   })
 
   if (!res.ok) {
     let detail = res.statusText
+
     try {
       const body = await res.json()
       detail = body.detail || JSON.stringify(body)
     } catch {
-      /* ignore */
+      // Ignore invalid/non-JSON error responses
     }
-    throw new ApiError(res.status, typeof detail === "string" ? detail : "Request failed")
+
+    throw new ApiError(
+      res.status,
+      typeof detail === "string" ? detail : "Request failed",
+    )
   }
 
-  if (res.status === 204) return undefined as T
+  if (res.status === 204) {
+    return undefined as T
+  }
+
   return res.json() as Promise<T>
 }
 
@@ -105,7 +118,7 @@ export interface Product {
   updated_at: string
 }
 
-/** Storefront-friendly product shape (maps backend → UI components) */
+/** Storefront-friendly product shape */
 export interface StoreProduct {
   id: string
   name: string
@@ -132,7 +145,10 @@ export function toStoreProduct(p: Product): StoreProduct {
     slug: p.slug,
     description: p.description || "",
     price: Number(p.price),
-    originalPrice: p.original_price != null ? Number(p.original_price) : undefined,
+    originalPrice:
+      p.original_price != null
+        ? Number(p.original_price)
+        : undefined,
     image: p.image || "/placeholder.svg",
     category: p.category_name || "",
     pet: p.pet,
@@ -217,23 +233,38 @@ export interface ProductListParams {
   active_only?: boolean
 }
 
-function qs(params: Record<string, string | number | boolean | undefined | null>) {
+function qs(
+  params: Record<
+    string,
+    string | number | boolean | undefined | null
+  >,
+) {
   const sp = new URLSearchParams()
+
   Object.entries(params).forEach(([k, v]) => {
     if (v === undefined || v === null || v === "") return
     sp.set(k, String(v))
   })
+
   const s = sp.toString()
+
   return s ? `?${s}` : ""
 }
 
 // ── Catalog ─────────────────────────────────────────────────────────────
 
 export async function getCategories(): Promise<Category[]> {
-  return request<Category[]>(`/categories${qs({ limit: 100, active_only: true })}`)
+  return request<Category[]>(
+    `/categories${qs({
+      limit: 100,
+      active_only: true,
+    })}`,
+  )
 }
 
-export async function getProducts(params: ProductListParams = {}): Promise<Product[]> {
+export async function getProducts(
+  params: ProductListParams = {},
+): Promise<Product[]> {
   return request<Product[]>(
     `/products${qs({
       skip: params.skip ?? 0,
@@ -258,17 +289,29 @@ export async function getStoreProducts(
   return products.map(toStoreProduct)
 }
 
-export async function getProductBySlug(slug: string): Promise<StoreProduct> {
-  const p = await request<Product>(`/products/${encodeURIComponent(slug)}`)
+export async function getProductBySlug(
+  slug: string,
+): Promise<StoreProduct> {
+  const p = await request<Product>(
+    `/products/${encodeURIComponent(slug)}`,
+  )
+
   return toStoreProduct(p)
 }
 
-export async function getProductById(id: string): Promise<Product> {
+export async function getProductById(
+  id: string,
+): Promise<Product> {
   return request<Product>(`/products/${id}`)
 }
 
-export async function createProduct(data: Record<string, unknown>): Promise<Product> {
-  return request<Product>("/products", { method: "POST", body: JSON.stringify(data) })
+export async function createProduct(
+  data: Record<string, unknown>,
+): Promise<Product> {
+  return request<Product>("/products", {
+    method: "POST",
+    body: JSON.stringify(data),
+  })
 }
 
 export async function updateProduct(
@@ -281,8 +324,12 @@ export async function updateProduct(
   })
 }
 
-export async function deleteProduct(id: string): Promise<Product> {
-  return request<Product>(`/products/${id}`, { method: "DELETE" })
+export async function deleteProduct(
+  id: string,
+): Promise<Product> {
+  return request<Product>(`/products/${id}`, {
+    method: "DELETE",
+  })
 }
 
 export async function createCategory(data: {
@@ -323,22 +370,35 @@ export async function getOrCreateCustomer(data: {
 }
 
 export async function getCustomers(): Promise<Customer[]> {
-  return request<Customer[]>(`/customers${qs({ limit: 100 })}`)
+  return request<Customer[]>(
+    `/customers${qs({ limit: 100 })}`,
+  )
 }
 
-export async function getCustomer(id: string): Promise<Customer> {
+export async function getCustomer(
+  id: string,
+): Promise<Customer> {
   return request<Customer>(`/customers/${id}`)
 }
 
-export async function getCustomerByEmail(email: string): Promise<Customer> {
-  return request<Customer>(`/customers/lookup?email=${encodeURIComponent(email.trim().toLowerCase())}`)
+export async function getCustomerByEmail(
+  email: string,
+): Promise<Customer> {
+  return request<Customer>(
+    `/customers/lookup?email=${encodeURIComponent(
+      email.trim().toLowerCase(),
+    )}`,
+  )
 }
 
 // ── Orders ──────────────────────────────────────────────────────────────
 
 export async function createOrder(data: {
   customer_id: string
-  items: { product_id: string; quantity: number }[]
+  items: {
+    product_id: string
+    quantity: number
+  }[]
   shipping_address: {
     street: string
     city: string
@@ -367,7 +427,9 @@ export async function getOrders(params?: {
   )
 }
 
-export async function getOrder(id: string): Promise<Order> {
+export async function getOrder(
+  id: string,
+): Promise<Order> {
   return request<Order>(`/orders/${id}`)
 }
 
@@ -387,20 +449,25 @@ export async function getInventory(params?: {
   low_stock_only?: boolean
 }): Promise<Inventory[]> {
   return request<Inventory[]>(
-    `/inventory${qs({ limit: 100, low_stock_only: params?.low_stock_only })}`,
+    `/inventory${qs({
+      limit: 100,
+      low_stock_only: params?.low_stock_only,
+    })}`,
   )
 }
 
 export async function updateInventory(
   productId: string,
-  data: { quantity?: number; low_stock_threshold?: number },
+  data: {
+    quantity?: number
+    low_stock_threshold?: number
+  },
 ): Promise<Inventory> {
   return request<Inventory>(`/inventory/${productId}`, {
     method: "PUT",
     body: JSON.stringify(data),
   })
 }
-
 
 // ── Payments (Mercado Pago) ─────────────────────────────────────────────
 
@@ -412,9 +479,13 @@ export interface PaymentPreference {
   total: number
 }
 
-export async function createPaymentPreference(orderId: string): Promise<PaymentPreference> {
+export async function createPaymentPreference(
+  orderId: string,
+): Promise<PaymentPreference> {
   return request<PaymentPreference>("/payments/preference", {
     method: "POST",
-    body: JSON.stringify({ order_id: orderId }),
+    body: JSON.stringify({
+      order_id: orderId,
+    }),
   })
 }
